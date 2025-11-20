@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>📖 Instant Dictionary</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      padding: 30px;
+      margin: 0;
+      color: white;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 30px;
+    }
+
+    #word {
+      flex: 1;
+      padding: 15px;
+      font-size: 18px;
+      border: none;
+      border-radius: 50px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      outline: none;
+    }
+
+    #search {
+      padding: 15px 25px;
+      background: #ff6b6b;
+      color: white;
+      border: none;
+      border-radius: 50px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    #search:hover {
+      background: #ee5253;
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(238,82,83,0.4);
+    }
+
+    .card {
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 25px;
+      margin-top: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 28px;
+    }
+
+    .phonetic {
+      color: #a0e7e5;
+      font-style: italic;
+      margin: 0 0 15px;
+    }
+
+    .meaning {
+      background: rgba(255,255,255,0.08);
+      padding: 15px;
+      border-radius: 12px;
+      margin: 15px 0;
+    }
+
+    .loader {
+      text-align: center;
+      padding: 40px;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="search-box">
+      <input type="text" id="word" placeholder="Type any word..." autofocus />
+      <button id="search">Define</button>
+    </div>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const searchBtn = document.getElementById('search');
+    const wordInput = document.getElementById('word');
+    const resultDiv = document.getElementById('result');
+
+    wordInput.addEventListener('keypress', e => {
+      if (e.key === 'Enter') defineWord();
+    });
+
+    searchBtn.addEventListener('click', defineWord);
+
+    async function defineWord() {
+      const word = wordInput.value.trim();
+      if (!word) return;
+
+      resultDiv.innerHTML = `<div class="loader">🔍 Looking up “${word}”...</div>`;
+
+      try {
+        // ✅ FIXED: No extra spaces + correct ${} syntax
+        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+        if (!res.ok) throw new Error("Word not found 🤔");
+
+        const data = await res.json();
+        const wordData = data[0];
+        let html = `<div class="card"><h2>${wordData.word}</h2>`;
+
+        if (wordData.phonetic) {
+          html += `<div class="phonetic">/${wordData.phonetic}/</div>`;
+        }
+
+        wordData.meanings.forEach(meaning => {
+          const def = meaning.definitions[0]?.definition || "No definition available.";
+          html += `<div class="meaning"><b>${meaning.partOfSpeech}</b>: ${def}</div>`;
+        });
+
+        resultDiv.innerHTML = html + '</div>';
+      } catch (err) {
+        resultDiv.innerHTML = `<div class="card" style="text-align:center;color:#ff6b6b">❌ ${err.message}</div>`;
+      }
+    }
+  </script>
+</body>
+</html>
